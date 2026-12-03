@@ -221,8 +221,6 @@ put('bush', 21, 29);
 put('bush', 26, 29);
 for (const x of [8, 39]) put('streetLamp', x, 29);
 put('parkBench', 31, 29, 2, 1);
-put('car', 5, 32, 3, 2, false);
-put('car', 36, 32, 3, 2, false, { paint: '#6fb7ff' });
 
 export function walkable(x, y) {
   return x >= 0 && y >= 0 && x < COLS && y < ROWS && !isWall[y][x] && !solid[y][x];
@@ -1003,19 +1001,6 @@ function drawFurniture(ctx, f) {
       r(ctx, px + 4, py + 10, 2, 4, '#2b3346');
       r(ctx, px + w - 6, py + 10, 2, 4, '#2b3346');
       break;
-    case 'car': {
-      const paint = f.paint || C.ember;
-      r(ctx, px + 2, py + 6, w - 4, 18, paint);
-      r(ctx, px + 10, py + 2, w - 20, 8, paint);
-      r(ctx, px + 12, py + 3, w - 24, 6, '#9fd0f0');
-      r(ctx, px + 2, py + 14, w - 4, 1, shade(paint, 0.7));
-      for (const ox of [6, w - 12]) {
-        r(ctx, px + ox, py + 22, 6, 4, '#141824');
-        r(ctx, px + ox + 2, py + 23, 2, 2, '#5a5f73');
-      }
-      r(ctx, px + 2, py + 9, 2, 3, C.amber);
-      break;
-    }
     case 'meetTable':
       r(ctx, px + 1, py + 1, w - 2, h - 3, '#6a4a3a');
       r(ctx, px + 1, py + 1, w - 2, 1, '#8a6a52');

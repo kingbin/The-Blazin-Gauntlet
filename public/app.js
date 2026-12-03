@@ -1,5 +1,6 @@
 // The Blazin Gauntlet page: keeps the office in step with the agents, draws it, and runs the HUD and side panel.
 import * as O from './office.js';
+import { createStreet } from './street.js';
 
 const { T, W, H } = O;
 const SPEED = 4.2; // tiles per second
@@ -9,6 +10,7 @@ const STALE_MS = 15 * 60e3; // no new lines this long while "working": treat as 
 const THINK_STALE_MS = 2 * 60e3;
 const MAX_LOG = 5000; // past this, live lines push the oldest out (and paging back stops)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const street = createStreet(reduceMotion); // traffic and the occasional frog
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('floor');
@@ -37,7 +39,7 @@ let nextArrival = 0; // when the next newcomer may step onto the sidewalk (secon
 let nextLeave = 0; // likewise for people heading out, so a crowd leaving together files out with some room
 
 // Dev aid: open the page with ?debug=1 to reach the characters from the console as window.__blazedot.
-if (new URLSearchParams(location.search).has('debug')) window.__blazedot = { chars, agents };
+if (new URLSearchParams(location.search).has('debug')) window.__blazedot = { chars, agents, street }; // street.spawnFrog() sends a frog now
 
 // ---------------------------------------------------------------- helpers
 
@@ -546,7 +548,11 @@ function frame(ts) {
     drawn.push({ ch, cx, feetY, top });
   }
 
-  if (nightOn) ctx.drawImage(night, 0, 0);
+  street.draw(ctx, t);
+  if (nightOn) {
+    ctx.drawImage(night, 0, 0);
+    street.drawLights(ctx);
+  }
   O.drawLive(ctx, t, screens, busyTerminals, coffee, date);
   for (const { ch, cx, top } of drawn) if (ch.dance && ch.dance.kind !== 'moonwalk') drawConfetti(ch, cx, top, t);
 
@@ -588,6 +594,7 @@ function frameLoop(ts) {
   const dt = Math.min(0.1, (ts - last) / 1000 || 0);
   last = ts;
   step(dt);
+  street.step(dt);
   frame(ts);
 }
 

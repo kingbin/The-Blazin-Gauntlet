@@ -113,6 +113,12 @@ them "background helper". A lead's side panel lists its helpers: click one to
 read its output. Helpers leave when they finish. The windows
 and the lights follow the time of day on your computer.
 
+Out front, traffic drives both ways along the street, with headlights after dark.
+Every minute or so a frog tries to hop across. Most make it to the lawn; some
+do not. Open the page with `?debug=1` and run `__blazedot.street.spawnFrog()` in
+the console to send one now. With reduced motion turned on, the cars stay parked
+and no frogs come.
+
 ## Security
 
 The Blazin Gauntlet sees everything your agents see, so it is built to stay on your computer.
