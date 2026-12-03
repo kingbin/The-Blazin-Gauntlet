@@ -1,9 +1,9 @@
 ---
-description: Open the Blaze-Dot pixel office, where each Claude Code agent is a character (starts it if needed)
+description: Open The Blazin Gauntlet pixel office, where each Claude Code agent is a character (starts it if needed)
 allowed-tools: Bash(bash:*)
 ---
 
-Open the Blaze-Dot office. Run this now with the Bash tool, no confirmation needed:
+Open The Blazin Gauntlet office. Run this now with the Bash tool, no confirmation needed:
 
 ```bash
 bash "/path/to/Blaze-Dot/scripts/office-open.sh"

@@ -1,4 +1,6 @@
-# Blaze-Dot
+# The Blazin Gauntlet
+
+_Formerly Blaze-Dot. The folder, the `BLAZEDOT_*` settings, the log file and the autostart job keep the old name._
 
 A pixel office for your Claude Code agents. Each session you have open is a
 person on the floor, and where they stand tells you what they are doing. Click
@@ -32,14 +34,14 @@ npm run autostart:off   # stop it and remove the LaunchAgent
 `autostart:on` writes `~/Library/LaunchAgents/com.blazedot.office.plist` from
 `scripts/launchd.plist.template`, filled in with the full path of `node`
 (`command -v node`) and of this folder's `server.mjs`, and loads it with
-`launchctl`. launchd starts Blaze-Dot when you log in and restarts it if it
+`launchctl`. launchd starts The Blazin Gauntlet when you log in and restarts it if it
 stops. Its output goes to `~/Library/Logs/Blaze-Dot.log`. Run it again after
 you move this folder or change Node versions. `autostart:off` unloads the job
 and deletes the plist; the log stays.
 
 ### Open it from Claude Code with `/office`
 
-`extras/office.md` is a Claude Code slash command that starts Blaze-Dot if it
+`extras/office.md` is a Claude Code slash command that starts The Blazin Gauntlet if it
 isn't running and opens it in its own Chrome window (or your default browser).
 To install it, copy it into your commands folder and point it at this folder:
 
@@ -60,7 +62,7 @@ npm test           # node --test tests/, no dependencies
 
 The tests start their own copy of the server on a free port in 4700–4799, with
 temporary fixture folders for transcripts and the session registry, so they
-never touch `~/.claude` or a Blaze-Dot already running on 4600.
+never touch `~/.claude` or an instance of The Blazin Gauntlet already running on 4600.
 
 For poking at the animation, open http://127.0.0.1:4600/?debug=1: the page then
 exposes its characters and agents as `window.__blazedot` in the browser console.
@@ -113,7 +115,7 @@ and the lights follow the time of day on your computer.
 
 ## Security
 
-Blaze-Dot sees everything your agents see, so it is built to stay on your computer.
+The Blazin Gauntlet sees everything your agents see, so it is built to stay on your computer.
 
 - **Local only.** It listens on `127.0.0.1`, never on a network interface.
 - **Nothing goes out.** The server has no outbound network code. The page's
@@ -129,7 +131,7 @@ Blaze-Dot sees everything your agents see, so it is built to stay on your comput
   and brings iTerm2 or Terminal to the front. Outside tmux it looks up the
   session process's tty with `ps` and selects the iTerm2 or Terminal tab on it.
   It never launches a terminal app that is not already running. It runs fixed commands without a
-  shell, with checked values that never come from the page. Only Blaze-Dot's
+  shell, with checked values that never come from the page. Only The Blazin Gauntlet's
   own page can call it: the request must carry its origin and a custom header.
   The first time, macOS asks whether Node may control iTerm2.
 - **Secrets are masked.** API keys, tokens, passwords, private keys and JWTs

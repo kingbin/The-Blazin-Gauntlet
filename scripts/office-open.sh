@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Blaze-Dot — start the office if it isn't running, then open it in its own window.
+# The Blazin Gauntlet: start the office if it isn't running, then open it in its own window.
 # Used by the /office command in Claude Code. Safe to run again: it never starts
 # a second server, and it only ever talks to 127.0.0.1.
 
@@ -14,7 +14,7 @@ LOG="${HOME}/Library/Logs/Blaze-Dot.log"
 up() { curl -sf -o /dev/null --max-time 2 "${URL}api/agents"; }
 
 if up; then
-  echo "Blaze-Dot is already running on ${URL}"
+  echo "The Blazin Gauntlet is already running on ${URL}"
 else
   # Something else on the port? Say so instead of starting a second copy.
   holder="$(lsof -nP -tiTCP:"${PORT}" -sTCP:LISTEN 2>/dev/null | head -1)"
@@ -23,7 +23,7 @@ else
     exit 1
   fi
   NODE="$(command -v node)"
-  [ -n "$NODE" ] || { echo "Node is not installed or not on PATH. Blaze-Dot needs Node 20 or later."; exit 1; }
+  [ -n "$NODE" ] || { echo "Node is not installed or not on PATH. The Blazin Gauntlet needs Node 20 or later."; exit 1; }
   mkdir -p "$(dirname "$LOG")"
   BLAZEDOT_PORT="$PORT" nohup "$NODE" "$SERVER" >> "$LOG" 2>&1 &
   for _ in $(seq 1 20); do
@@ -31,11 +31,11 @@ else
     sleep 0.25
   done
   if ! up; then
-    echo "Blaze-Dot did not start. Last lines of ${LOG}:"
+    echo "The Blazin Gauntlet did not start. Last lines of ${LOG}:"
     tail -n 15 "$LOG"
     exit 1
   fi
-  echo "Started Blaze-Dot on ${URL} (log: ${LOG})"
+  echo "Started The Blazin Gauntlet on ${URL} (log: ${LOG})"
 fi
 
 # Open it as a standalone window when Chrome is available, else in the default browser.

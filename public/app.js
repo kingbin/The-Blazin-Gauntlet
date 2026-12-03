@@ -1,4 +1,4 @@
-// Blaze-Dot page: keeps the office in step with the agents, draws it, and runs the HUD and side panel.
+// The Blazin Gauntlet page: keeps the office in step with the agents, draws it, and runs the HUD and side panel.
 import * as O from './office.js';
 
 const { T, W, H } = O;
@@ -656,10 +656,10 @@ async function openTerminal(id) {
     });
     // Outside tmux the server can only raise iTerm2 or Terminal by the session's tty;
     // `raised` says whether it found the tab, and the message says what happened.
-    const out = await res.json().catch(() => ({ ok: false, message: 'Blaze-Dot could not switch terminals.' }));
+    const out = await res.json().catch(() => ({ ok: false, message: 'The Blazin Gauntlet could not switch terminals.' }));
     say(out.message || (out.raised ? 'Opened its terminal.' : 'Could not bring its terminal forward.'), !out.ok);
   } catch {
-    say('Blaze-Dot is not responding. Is the server still running?', true);
+    say('The Blazin Gauntlet is not responding. Is the server still running?', true);
   }
 }
 
@@ -970,7 +970,7 @@ function drawMark() {
       p.fillStyle = col[flame[j][i]];
       p.fillRect(i * 3, j * 3, 3, 3);
     }
-  O.drawText(p, 'BLAZE-DOT', 20, 1, O.C.paper, 3);
+  O.drawText(p, 'THE BLAZIN GAUNTLET', 20, 1, O.C.paper, 3);
 }
 
 function tickClock() {

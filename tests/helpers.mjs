@@ -1,5 +1,5 @@
 // Shared test helpers: temp fixture dirs, fake registry entries with live pids,
-// transcript records, and a real Blaze-Dot server spawned on a free port.
+// transcript records, and a real server spawned on a free port.
 // Nothing here reads or writes the real ~/.claude directories.
 
 import { spawn } from 'node:child_process';
@@ -148,7 +148,7 @@ export async function startServer(ws, env = {}) {
       const timer = setTimeout(() => resolve(false), 10e3);
       const onData = (d) => {
         out += d;
-        if (out.includes('Blaze-Dot is open at')) {
+        if (out.includes('The Blazin Gauntlet is open at')) {
           clearTimeout(timer);
           resolve(true);
         }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start Blaze-Dot at login and keep it running, as a per-user LaunchAgent.
+# Start The Blazin Gauntlet at login and keep it running, as a per-user LaunchAgent.
 # Undo with scripts/uninstall-autostart.sh (or npm run autostart:off).
 set -eu
 
@@ -46,5 +46,5 @@ echo "  log:    $LOG"
 # Replace a running copy, if any, then load the new one.
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "Loaded $LABEL. Blaze-Dot starts at login and restarts if it stops."
+echo "Loaded $LABEL. The Blazin Gauntlet starts at login and restarts if it stops."
 echo "Open http://127.0.0.1:4600"

@@ -1,4 +1,4 @@
-// The Blaze-Dot floor: the map, its furniture, the people, and the pixel font.
+// The Blazin Gauntlet floor: the map, its furniture, the people, and the pixel font.
 // Everything is drawn from code at 16 px per tile, then scaled up by whole numbers.
 
 export const T = 16;
@@ -1045,7 +1045,7 @@ function drawSigns(ctx) {
   plate('KITCHEN', 12 * T, 14 * T + 3);
   plate('MEETING', 35.5 * T, 14 * T + 3);
   // the company name above the lobby kiosks
-  const name = 'BLAZE-DOT';
+  const name = 'THE BLAZIN GAUNTLET';
   const w = textWidth(name) * 2 + 8;
   const x = 20 * T - w / 2;
   const y = 14 * T + 2;

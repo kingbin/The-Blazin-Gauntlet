@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stop Blaze-Dot from starting at login and remove its LaunchAgent.
+# Stop The Blazin Gauntlet from starting at login and remove its LaunchAgent.
 set -eu
 
 LABEL=com.blazedot.office

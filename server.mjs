@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Blaze-Dot: a local pixel office that shows what your Claude Code agents are doing.
+// The Blazin Gauntlet: a local pixel office that shows what your Claude Code agents are doing.
 //
 // It reads the session transcripts Claude Code already writes to ~/.claude/projects
 // and serves a page on 127.0.0.1. It never writes to those files, never opens an
@@ -1090,13 +1090,13 @@ function refuse(res, code, why) {
 
 function guard(req, res) {
   // DNS rebinding: a page on another site cannot reach us by pointing its name at 127.0.0.1.
-  if (!ALLOWED_HOSTS.has(String(req.headers.host || ''))) return refuse(res, 421, 'Blaze-Dot only answers to 127.0.0.1 or localhost.');
+  if (!ALLOWED_HOSTS.has(String(req.headers.host || ''))) return refuse(res, 421, 'The Blazin Gauntlet only answers to 127.0.0.1 or localhost.');
   const origin = req.headers.origin;
   if (origin && !ALLOWED_HOSTS.has(origin.replace(/^https?:\/\//, ''))) return refuse(res, 403, 'Cross-origin requests are refused.');
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin' && site !== 'none') return refuse(res, 403, 'Cross-site requests are refused.');
   if (req.method === 'POST') {
-    // The one action Blaze-Dot takes. Only its own page can ask: the request must come
+    // The one action The Blazin Gauntlet takes. Only its own page can ask: the request must come
     // from our origin and carry a custom header, which a cross-site form or image cannot send.
     if (!FOCUS_ROUTE.test(new URL(req.url || '/', 'http://x').pathname)) return refuse(res, 405, 'Not allowed.');
     if (!origin || !ALLOWED_HOSTS.has(origin.replace(/^http:\/\//, ''))) return refuse(res, 403, 'Missing origin.');
@@ -1246,7 +1246,7 @@ setInterval(() => {
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`Port ${PORT} is taken. Start Blaze-Dot on another one with BLAZEDOT_PORT=4601 npm start`);
+    console.error(`Port ${PORT} is taken. Start The Blazin Gauntlet on another one with BLAZEDOT_PORT=4601 npm start`);
   } else {
     console.error(err);
   }
@@ -1267,7 +1267,7 @@ if (isMain()) {
   watch();
   server.listen(PORT, HOST, () => {
     const url = `http://${HOST}:${PORT}`;
-    console.log(`Blaze-Dot is open at ${url}`);
+    console.log(`The Blazin Gauntlet is open at ${url}`);
     console.log(`Reading ${ROOT} (read-only, sessions from the last ${WINDOW_MS / 3600e3} hours).`);
     console.log('It listens on this computer only and sends nothing anywhere.');
     if (process.argv.includes('--open')) {
