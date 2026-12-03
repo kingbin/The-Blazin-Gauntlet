@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Blaze-Dot</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1><canvas id="mark" width="128" height="18" role="img" aria-label="Blaze-Dot"></canvas></h1>
+      <p id="summary" aria-live="polite">Opening the office</p>
+      <p class="local">Runs on this computer only. Nothing is sent anywhere.</p>
+      <span id="live" class="live off">Connecting</span>
+      <time id="clock"></time>
+    </header>
+
+    <main class="layout">
+      <section class="floor" aria-label="The office">
+        <canvas id="floor" role="img" aria-label="Pixel office. Each person is one Claude Code agent, standing where its current work happens."></canvas>
+        <div id="tip" class="tip" hidden></div>
+        <p id="empty" class="empty" hidden>
+          No Claude Code sessions in the last few hours. Start one in a terminal and it walks in through the lobby.
+        </p>
+      </section>
+
+      <section class="hud" aria-label="What each agent is doing">
+        <ul id="roster" class="roster"></ul>
+      </section>
+
+      <aside id="panel" class="panel" hidden aria-label="Agent output">
+        <header class="p-head">
+          <canvas id="portrait" width="48" height="80" aria-hidden="true"></canvas>
+          <div class="p-id">
+            <h2 id="p-name"></h2>
+            <p id="p-meta" class="p-meta"></p>
+            <p id="p-title" class="p-title"></p>
+          </div>
+          <button id="close" type="button" class="close" aria-label="Close output">Close</button>
+        </header>
+        <p id="p-status" class="status"></p>
+        <div class="p-actions">
+          <button id="open-term" type="button" class="open-term">Open terminal</button>
+          <span id="p-term" class="p-term"></span>
+        </div>
+        <div id="p-team" class="p-team" hidden></div>
+        <p id="p-cwd" class="p-cwd"></p>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

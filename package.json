@@ -1,0 +1,19 @@
+{
+  "name": "blaze-dot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local pixel office that shows what your Claude Code agents are doing.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "open": "node server.mjs --open",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/office.js",
+    "test": "node --test tests/",
+    "autostart:on": "sh scripts/install-autostart.sh",
+    "autostart:off": "sh scripts/uninstall-autostart.sh"
+  }
+}
