@@ -78,12 +78,12 @@ button {
 
 #summary {
   margin: 0;
+  margin-inline-start: auto;
   font-weight: 600;
 }
 
 .local {
   margin: 0;
-  margin-inline-start: auto;
   color: var(--muted);
   font-size: 12.5px;
 }
