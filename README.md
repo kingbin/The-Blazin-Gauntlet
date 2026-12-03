@@ -1,6 +1,6 @@
 # The Blazin Gauntlet
 
-_Formerly Blaze-Dot. The folder, the `BLAZEDOT_*` settings, the log file and the autostart job keep the old name._
+_Formerly Blaze-Dot. The `BLAZEDOT_*` settings, the log file and the autostart job keep the old name._
 
 A pixel office for your Claude Code agents. Each session you have open is a
 person on the floor, and where they stand tells you what they are doing. Click
@@ -11,7 +11,7 @@ anyone to read their output in the side panel.
 You need Node 20 or later. There is nothing to install.
 
 ```sh
-cd Blaze-Dot
+cd The-Blazin-Gauntlet
 npm start          # or: npm run open, to open the browser too
 ```
 
