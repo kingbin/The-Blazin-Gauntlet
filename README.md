@@ -82,7 +82,7 @@ It reads nothing extra and changes nothing else.
 | Kitchen                 | Done with a turn and waiting for you              |
 | Couch, asleep           | Idle for 20 minutes or more                       |
 | Next to another agent   | Messaging that session (speech bubble)            |
-| Walking down the street | The session ended, so they are going home         |
+| Beamed up by a saucer   | The session ended, so they are going home         |
 | Not on the floor        | Dormant: open but idle 12 hours or more. Its HUD row is dimmed and still opens its panel |
 
 A permission prompt comes from Claude Code's own registry (`~/.claude/sessions`):
@@ -95,9 +95,12 @@ When one session messages another, the one that started the exchange walks
 over to the other and stands with them while they talk. A visit ends a minute
 after the last message. New sessions arrive along the sidewalk, one at a time, and come in
 through the front door (when you open or reload the page, everyone already there
-just appears at their spot). When you exit a session, it walks back out, celebrates on
-the sidewalk (a moonwalk, a cheer, a spin or a disco point, picked at random), and
-heads home. With reduced motion turned on, they just fade out.
+just appears at their spot). When you exit a session, it walks back out to the sidewalk,
+where a flying saucer swoops down, zaps it, wraps it in a force field and beams it up,
+then shoots off the top of the screen. (Set `UFO_SHARE` in `public/app.js` below 1 to
+send some home the old way instead: a moonwalk, a cheer, a spin or a disco point.) Open
+the page with `?debug=1` and run `__blazedot.ufo()` to watch a stand-in get taken. With
+reduced motion turned on, they just fade out.
 
 About one agent in ten turns up dressed as each of three adventurers: a knight
 (plumed helmet, shield and sword), a ranger (hood, cloak and quiver) or a wizard

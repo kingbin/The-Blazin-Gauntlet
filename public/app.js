@@ -1,6 +1,7 @@
 // The Blazin Gauntlet page: keeps the office in step with the agents, draws it, and runs the HUD and side panel.
 import * as O from './office.js';
 import { createStreet } from './street.js';
+import { UFO, abductionState, drawAbduction } from './ufo.js';
 
 const { T, W, H } = O;
 const SPEED = 4.2; // tiles per second
@@ -11,6 +12,7 @@ const THINK_STALE_MS = 2 * 60e3;
 const MAX_LOG = 5000; // past this, live lines push the oldest out (and paging back stops)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const street = createStreet(reduceMotion); // traffic and the occasional frog
+const UFO_SHARE = 1; // share of finished agents beamed up by a flying saucer; the rest dance home
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('floor');
@@ -39,7 +41,7 @@ let nextArrival = 0; // when the next newcomer may step onto the sidewalk (secon
 let nextLeave = 0; // likewise for people heading out, so a crowd leaving together files out with some room
 
 // Dev aid: open the page with ?debug=1 to reach the characters from the console as window.__blazedot.
-if (new URLSearchParams(location.search).has('debug')) window.__blazedot = { chars, agents, street }; // street.spawnFrog() sends a frog now
+if (new URLSearchParams(location.search).has('debug')) window.__blazedot = { chars, agents, street, ufo: ufoDemo }; // street.spawnFrog() sends a frog; ufo() beams up a stand-in
 
 // ---------------------------------------------------------------- helpers
 
@@ -104,6 +106,16 @@ function effective(a, now) {
 // ---------------------------------------------------------------- characters and spots
 
 // Everyone lives off to one side of the street, and uses the same side to come and go.
+// Debug only (?debug=1): a stand-in agent walks out of the lobby and gets beamed up.
+function ufoDemo(name = 'DEMO') {
+  const id = `demo-${Date.now()}`;
+  const ch = makeChar({ id, name });
+  Object.assign(ch, { x: sideOf(id) ? 24 : 23, y: 25, alpha: 1, placeNext: false, wait: 0 });
+  chars.set(id, ch);
+  goHome(ch);
+  return id;
+}
+
 function sideOf(id) {
   return hashOf(id) % 2;
 }
@@ -187,6 +199,14 @@ function danceSpot(ch, side, lane) {
     if (O.walkable(x, lane) && others.every((o) => Math.abs(o - x) >= 3)) return x;
   }
   return door + dir * 3;
+}
+
+// Or they don't get to walk home: a flying saucer beams them up (see ufo.js).
+function startAbduction(ch, now) {
+  ch.danced = true;
+  ch.path = [];
+  ch.face = 'down';
+  ch.abduct = { t0: now, dir: Math.random() < 0.5 ? -1 : 1 };
 }
 
 // Once they are out on the sidewalk, everyone celebrates the end of the day.
@@ -379,11 +399,16 @@ function assign(now) {
 function step(dt) {
   const now = performance.now() / 1000;
   for (const ch of [...chars.values()]) {
+    if (ch.abduct) {
+      ch.walking = false;
+      if (now - ch.abduct.t0 >= UFO.gone) chars.delete(ch.id);
+      continue;
+    }
     let pace = 1;
     let moonwalk = false;
     if (ch.leaving && !reduceMotion) {
       const lane = O.STREET.lanes[sideOf(ch.id)];
-      if (!ch.danced && ch.path.length && ch.y === lane && ch.x === ch.danceAt) startDance(ch, now);
+      if (!ch.danced && ch.path.length && ch.y === lane && ch.x === ch.danceAt) (Math.random() < UFO_SHARE ? startAbduction : startDance)(ch, now);
       if (ch.dance && now >= ch.dance.until) ch.dance = null;
       if (ch.dance) {
         if (ch.dance.kind === 'moonwalk') {
@@ -521,7 +546,15 @@ function frame(ts) {
     const pose = ch.walking || !atSpot ? (ch.walking ? 'walk' : 'stand') : ch.spot.pose;
     const typing = atSpot && ch.eff?.mood === 'tool' && (ch.eff.icon === 'edit' || ch.eff.icon === 'term') && pose === 'sit';
     const f = reduceMotion ? 0 : ch.walking ? Math.floor(t * 8) % 2 : typing ? Math.floor(t * 6) % 2 : 0;
-    const dance = ch.dance ? dancePose(ch, t) : null;
+    let dance = ch.dance ? dancePose(ch, t) : null;
+    let alpha = ch.alpha;
+    let lifted = feetY;
+    if (ch.abduct) {
+      const s = abductionState({ cx, feetY, dir: ch.abduct.dir }, t - ch.abduct.t0, t);
+      lifted = feetY - s.rise;
+      alpha = s.alpha;
+      dance = { face: 'down', pose: 'stand', arms: s.shocked ? 'up' : undefined, lift: s.zapping ? Math.floor(Math.random() * 2) : 0 };
+    }
     if (ch.id === focusedId && !ch.leaving) {
       // A soft amber spotlight on the floor under whoever is in your current tmux pane.
       ctx.fillStyle = 'rgba(255,193,94,0.35)';
@@ -533,7 +566,7 @@ function frame(ts) {
       ctx.fillRect(Math.round(cx - 7), Math.round(feetY) + 1, 14, 1);
       ctx.fillRect(Math.round(cx - 6), Math.round(feetY) + 2, 12, 1);
     }
-    const top = O.drawPerson(ctx, ch.look, cx, feetY, {
+    const top = O.drawPerson(ctx, ch.look, cx, lifted, {
       face: dance?.face || ch.face,
       pose: dance?.pose || pose,
       frame: dance ? dance.frame || 0 : f,
@@ -542,10 +575,10 @@ function frame(ts) {
       lift: dance?.lift,
       typing,
       sleep: atSpot && ch.eff?.sleep,
-      alpha: ch.alpha,
+      alpha,
       helper: agents.get(ch.id)?.kind === 'subagent' ? (agents.get(ch.id).background ? 'background' : 'foreground') : false,
     });
-    drawn.push({ ch, cx, feetY, top });
+    drawn.push({ ch, cx, feetY, top, lifted });
   }
 
   street.draw(ctx, t);
@@ -553,6 +586,7 @@ function frame(ts) {
     ctx.drawImage(night, 0, 0);
     street.drawLights(ctx);
   }
+  for (const { ch, cx, feetY } of drawn) if (ch.abduct) drawAbduction(ctx, { cx, feetY, dir: ch.abduct.dir }, t - ch.abduct.t0, t);
   O.drawLive(ctx, t, screens, busyTerminals, coffee, date);
   for (const { ch, cx, top } of drawn) if (ch.dance && ch.dance.kind !== 'moonwalk') drawConfetti(ch, cx, top, t);
 
@@ -561,6 +595,7 @@ function frame(ts) {
   for (const { ch, cx, feetY, top } of drawn) {
     if (ch.alpha < 0.5 || crowd.has(ch)) continue;
     const a = agents.get(ch.id);
+    if (ch.abduct && t - ch.abduct.t0 > UFO.field) continue; // inside the force field now
     if (ch.leaving) {
       nameTag(ch.name, cx, Math.round(feetY) + 3, false); // no bubble: they are off the clock
       continue;
