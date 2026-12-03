@@ -6,9 +6,26 @@ A pixel office for your Claude Code agents. Each session you have open is a
 person on the floor, and where they stand tells you what they are doing. Click
 anyone to read their output in the side panel.
 
-## Run it
+## Requirements
 
-You need Node 20 or later. There is nothing to install.
+There are no npm packages to install. You need:
+
+| Requirement | Why |
+| --- | --- |
+| [Node.js](https://nodejs.org) 20 or later | Runs the server. Check with `node --version`. |
+| [Claude Code](https://claude.com/claude-code) | The office shows its sessions. It reads the transcripts in `~/.claude/projects` and the session list in `~/.claude/sessions`, so it must run on the same computer as your sessions. |
+| A current web browser | Chrome, Safari, Firefox or Edge, to view the office. |
+
+Optional, for the extras:
+
+| Optional | What it adds |
+| --- | --- |
+| macOS | Start at login (`npm run autostart:on`), the `/office` command, and **Open terminal** for sessions that are not in tmux. These use tools built into macOS (`launchctl`, `osascript`, `lsof`, `curl`, `open`). On Linux or Windows the office itself works; those extras don't. |
+| [tmux](https://github.com/tmux/tmux) | **Open terminal** switches straight to the agent's tmux pane. |
+| iTerm2 or Terminal | **Open terminal** brings the agent's window to the front. The first time, macOS asks whether Node may control it. |
+| Google Chrome | `/office` opens the office in its own window. Without Chrome it opens in your default browser. |
+
+## Run it
 
 ```sh
 cd The-Blazin-Gauntlet
