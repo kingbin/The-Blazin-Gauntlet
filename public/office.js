@@ -184,8 +184,8 @@ put('booth', 17, 24);
 spot('comms', 18, 22, 'left');
 spot('comms', 18, 24, 'left');
 for (const x of [27, 28, 29, 30]) {
-  put('kiosk', x, 15, 1, 1, true, { screen: `kiosk:${x},16` });
-  spot('comms', x, 16, 'up', 'stand', { screenKey: `kiosk:${x},16` });
+  put('kiosk', x, 16, 1, 1, true, { screen: `kiosk:${x},17` }); // a row down, clear of the nameplate on the wall
+  spot('comms', x, 17, 'up', 'stand', { screenKey: `kiosk:${x},17` });
 }
 for (const x of [21, 22, 23, 24, 25, 26]) spot('reception', x, 19, 'down');
 put('plant', 17, 26);
@@ -1044,13 +1044,17 @@ function drawSigns(ctx) {
   plate('SERVERS', 39.5 * T, 6);
   plate('KITCHEN', 12 * T, 14 * T + 3);
   plate('MEETING', 35.5 * T, 14 * T + 3);
-  // the company name above the lobby kiosks
-  const name = 'THE BLAZIN GAUNTLET';
-  const w = textWidth(name) * 2 + 8;
-  const x = 20 * T - w / 2;
-  const y = 14 * T + 2;
-  r(ctx, x, y, w, 14, C.inkDeep);
-  drawText(ctx, name, x + 4, y + 2, C.ember, 2);
+  // the company name, split across the wall on either side of the library door (columns 23-24)
+  const nameplate = (text, side) => {
+    const w = textWidth(text) * 2 + 8;
+    const gap = 4; // space between each plate and the doorway
+    const x = side === 'left' ? 23 * T - gap - w : 25 * T + gap;
+    const y = 14 * T + 2;
+    r(ctx, x, y, w, 14, C.inkDeep);
+    drawText(ctx, text, x + 4, y + 2, C.ember, 2);
+  };
+  nameplate('THE BLAZIN', 'left');
+  nameplate('GAUNTLET', 'right');
 }
 
 export function renderBackground(ctx, date) {

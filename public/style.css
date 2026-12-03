@@ -47,6 +47,7 @@ button {
 /* ---------------------------------------------------------------- top bar */
 
 .bar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 18px;
@@ -58,6 +59,17 @@ button {
 .bar h1 {
   margin: 0;
   line-height: 0;
+  /* centred on the screen, not between its neighbours */
+  position: absolute;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+/* too narrow to centre without overlapping the summary or the notes on the right */
+@media (max-width: 1100px) {
+  .bar h1 {
+    position: static;
+    transform: none;
+  }
 }
 
 #mark {
