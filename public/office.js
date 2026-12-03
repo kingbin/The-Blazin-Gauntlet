@@ -3,7 +3,11 @@
 
 export const T = 16;
 export const COLS = 48;
-export const ROWS = 34;
+// A hallway runs between the two rows of rooms: wall (row 14), four rows of hall (15-18), wall (row 19).
+// Everything that used to sit below row 14 is dropped by this much.
+export const HALL_DROP = 5;
+export const HALL = { y0: 15, y1: 18 };
+export const ROWS = 34 + HALL_DROP;
 export const W = COLS * T;
 export const H = ROWS * T;
 
@@ -38,22 +42,27 @@ export const ROOMS = [
   { key: 'desks', name: 'DESKS', x0: 1, y0: 2, x1: 15, y1: 13, floor: 'carpet' },
   { key: 'library', name: 'LIBRARY', x0: 17, y0: 2, x1: 30, y1: 13, floor: 'wood' },
   { key: 'servers', name: 'SERVERS', x0: 32, y0: 2, x1: 46, y1: 13, floor: 'metal' },
-  { key: 'kitchen', name: 'KITCHEN', x0: 1, y0: 15, x1: 15, y1: 26, floor: 'tile' },
-  { key: 'lobby', name: 'LOBBY', x0: 17, y0: 15, x1: 30, y1: 26, floor: 'stone' },
-  { key: 'meeting', name: 'MEETING', x0: 32, y0: 15, x1: 46, y1: 26, floor: 'rug' },
+  { key: 'kitchen', name: 'KITCHEN', x0: 1, y0: 15 + HALL_DROP, x1: 15, y1: 26 + HALL_DROP, floor: 'tile' },
+  { key: 'lobby', name: 'LOBBY', x0: 17, y0: 15 + HALL_DROP, x1: 30, y1: 26 + HALL_DROP, floor: 'stone' },
+  { key: 'meeting', name: 'MEETING', x0: 32, y0: 15 + HALL_DROP, x1: 46, y1: 26 + HALL_DROP, floor: 'rug' },
 ];
 
+const D = HALL_DROP;
 const DOORS = [
-  [16, 8], [16, 9], [16, 20], [16, 21],
-  [31, 8], [31, 9], [31, 20], [31, 21],
+  [16, 8], [16, 9], [16, 20 + D], [16, 21 + D],
+  [31, 8], [31, 9], [31, 20 + D], [31, 21 + D],
+  // each room opens onto the hallway, top rooms through row 14 and bottom rooms through row 19
   [7, 14], [8, 14], [23, 14], [24, 14], [39, 14], [40, 14],
-  [23, 27], [24, 27], // the front door
+  [7, 19], [8, 19], [23, 19], [24, 19], [39, 19], [40, 19],
+  [23, 27 + D], [24, 27 + D], // the front door
 ];
 
-// Outside: lawn (rows 28-29), sidewalk (30-31), street (32-33).
-// People arrive and go home along the sidewalk, west in lane 30 and east in lane 31.
+// Outside: lawn, sidewalk, street. People arrive and go home along the sidewalk,
+// west in the first lane and east in the second.
+export const OUTSIDE_Y = 28 + D; // first row of lawn
+export const FRONT_WALL_Y = 27 + D; // the brick face of the building
 export const STREET = {
-  lanes: [30, 31],
+  lanes: [30 + D, 31 + D],
   edges: [0, COLS - 1],
   off: [-1.5, COLS + 0.5],
 };
@@ -70,13 +79,19 @@ for (const r of ROOMS) {
     }
   }
 }
-for (let y = 28; y < ROWS; y++) {
-  for (let x = 0; x < COLS; x++) {
+for (let y = HALL.y0; y <= HALL.y1; y++) {
+  for (let x = 1; x < COLS - 1; x++) {
     isWall[y][x] = 0;
-    floorKind[y][x] = y < 30 ? 'grass' : y < 32 ? 'sidewalk' : 'road';
+    floorKind[y][x] = 'hall';
   }
 }
-for (const x of [23, 24]) for (const y of [28, 29]) floorKind[y][x] = 'path';
+for (let y = OUTSIDE_Y; y < ROWS; y++) {
+  for (let x = 0; x < COLS; x++) {
+    isWall[y][x] = 0;
+    floorKind[y][x] = y < 30 + D ? 'grass' : y < 32 + D ? 'sidewalk' : 'road';
+  }
+}
+for (const x of [23, 24]) for (const y of [OUTSIDE_Y, OUTSIDE_Y + 1]) floorKind[y][x] = 'path';
 for (const [x, y] of DOORS) {
   isWall[y][x] = 0;
   floorKind[y][x] = 'door';
@@ -85,7 +100,10 @@ for (const [x, y] of DOORS) {
 // ---------------------------------------------------------------- furniture
 
 export const FURNITURE = [];
+// Everything placed after the library and servers sits below the hallway: yo drops it there.
+let yo = 0;
 function put(t, x, y, w = 1, h = 1, block = true, extra = {}) {
+  y += yo;
   FURNITURE.push({ t, x, y, w, h, ...extra });
   if (block) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) solid[y + j][x + i] = 1;
 }
@@ -102,7 +120,10 @@ export const SPOTS = {
   kitchen: [],
   lounge: [],
 };
-const spot = (zone, x, y, face, pose = 'stand', extra = {}) => SPOTS[zone].push({ zone, x, y, face, pose, key: `${zone}:${x},${y}`, ...extra });
+const spot = (zone, x, y, face, pose = 'stand', extra = {}) => {
+  y += yo;
+  SPOTS[zone].push({ zone, x, y, face, pose, key: `${zone}:${x},${y}`, ...extra });
+};
 
 // Desks: three by three, each with a chair to the south.
 for (const y of [3, 7, 11]) {
@@ -149,6 +170,12 @@ for (const y of [7, 11]) {
     SPOTS.terminal.unshift({ zone: 'terminal', x: x + 0.5, y: y + 1, face: 'up', pose: 'sit', key: `terminal:${x},${y + 1}`, screenKey: `term:${x},${y + 1}` });
   }
 }
+
+// The hallway between the rows of rooms: a plant in each corner.
+for (const x of [1, 46]) for (const y of [HALL.y0, HALL.y1]) put('plant', x, y);
+
+// Everything from here down is below the hallway.
+yo = HALL_DROP;
 
 // Kitchen and lounge
 put('fridge', 1, 15);
@@ -201,8 +228,8 @@ put('meetTable', 35, 20, 9, 2);
 put('headChair', 34, 20, 1, 1, false, { dy: 8 });
 put('headChair', 44, 20, 1, 1, false, { dy: 8 });
 SPOTS.head = [
-  { zone: 'head', x: 34, y: 20.5, face: 'right', pose: 'sit', key: 'head:west' },
-  { zone: 'head', x: 44, y: 20.5, face: 'left', pose: 'sit', key: 'head:east' },
+  { zone: 'head', x: 34, y: 20.5 + yo, face: 'right', pose: 'sit', key: 'head:west' },
+  { zone: 'head', x: 44, y: 20.5 + yo, face: 'left', pose: 'sit', key: 'head:east' },
 ];
 for (const x of [36, 38, 40, 42]) {
   put('chair', x, 19, 1, 1, false);
@@ -221,6 +248,8 @@ put('bush', 21, 29);
 put('bush', 26, 29);
 for (const x of [8, 39]) put('streetLamp', x, 29);
 put('parkBench', 31, 29, 2, 1);
+
+yo = 0;
 
 export function walkable(x, y) {
   return x >= 0 && y >= 0 && x < COLS && y < ROWS && !isWall[y][x] && !solid[y][x];
@@ -570,8 +599,10 @@ export function drawPerson(ctx, look, cx, feetY, o = {}) {
   const y0 = Math.round(feetY - rows.length + 1 + sitDrop + bob - (o.lift || 0));
   if (o.alpha !== undefined && o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
   // shadow
-  ctx.fillStyle = 'rgba(8,10,20,0.28)';
-  ctx.fillRect(x0 + 1, Math.round(feetY) + 1 - (pose === 'sit' ? 0 : 0), 8, 2);
+  if (!o.noShadow) {
+    ctx.fillStyle = 'rgba(8,10,20,0.28)';
+    ctx.fillRect(x0 + 1, Math.round(feetY) + 1, 8, 2);
+  }
   for (let j = 0; j < rows.length; j++) {
     const row = rows[j];
     for (let i = 0; i < 10; i++) {
@@ -632,6 +663,13 @@ function drawFloorTile(ctx, kind, x, y) {
     case 'rug':
       r(ctx, px, py, T, T, alt ? '#4b3a5e' : '#47375a');
       break;
+    case 'hall':
+      // polished stone in a checkerboard, a touch lighter than the rooms so the corridor reads as its own space
+      r(ctx, px, py, T, T, alt ? '#6a7290' : '#626a88');
+      r(ctx, px, py, T, 1, alt ? '#7a83a2' : '#727b99');
+      r(ctx, px, py, 1, T, alt ? '#7a83a2' : '#727b99');
+      r(ctx, px + 7, py + 7, 2, 2, alt ? '#737c9a' : '#6b7391');
+      break;
     case 'grass': {
       r(ctx, px, py, T, T, alt ? '#3f7a4a' : '#3b7346');
       const g = rand(x * 131 + y * 7);
@@ -647,16 +685,48 @@ function drawFloorTile(ctx, kind, x, y) {
     case 'sidewalk':
       r(ctx, px, py, T, T, '#8b8f9c');
       r(ctx, px + 15, py, 1, T, '#7a7e8a');
-      if (y === 31) r(ctx, px, py + 14, T, 2, '#b8bcc6'); // the curb
+      if (y === 31 + HALL_DROP) r(ctx, px, py + 14, T, 2, '#b8bcc6'); // the curb
       break;
     case 'road':
       r(ctx, px, py, T, T, '#2f3240');
-      if (y === 32 && x % 3 !== 0) r(ctx, px, py + 15, T, 2, '#d8c46a');
+      if (y === 32 + HALL_DROP && x % 3 !== 0) r(ctx, px, py + 15, T, 2, '#d8c46a');
       break;
     case 'door':
       r(ctx, px, py, T, T, '#4a4a5e');
       r(ctx, px + 2, py + 2, T - 4, T - 4, '#55566c');
       break;
+  }
+}
+
+// THE BLAZIN GAUNTLET, inlaid in brass down the middle of the hallway floor.
+// Each pixel of the font becomes an 8 px block, half a floor tile.
+const FLOOR_TEXT = 'THE BLAZIN GAUNTLET';
+const FLOOR_PX = 8;
+// At this size the small-text N reads as a D, so it gets a wider one with a proper diagonal.
+const WIDE_N = { w: 5, bits: G('#...#', '##..#', '#.#.#', '#..##', '#...#') };
+const floorGlyph = (ch) => (ch === 'N' ? WIDE_N : GLYPHS[ch] ? { w: 3, bits: GLYPHS[ch] } : null);
+
+function drawFloorLettering(ctx) {
+  const glyphs = [...FLOOR_TEXT].map(floorGlyph);
+  const cols = glyphs.reduce((n, g) => n + (g ? g.w : 3) + 1, -1);
+  let col = Math.round((W - cols * FLOOR_PX) / 2 / FLOOR_PX); // whole blocks, so the inlay lines up
+  const x0 = col * FLOOR_PX;
+  const y0 = Math.round(((HALL.y0 + HALL.y1 + 1) * T - 5 * FLOOR_PX) / 2);
+  col = 0;
+  for (const g of glyphs) {
+    const w = g ? g.w : 3;
+    if (g) {
+      for (let k = 0; k < g.bits.length; k++) {
+        if (g.bits[k] !== '#') continue;
+        const bx = x0 + (col + (k % w)) * FLOOR_PX;
+        const by = y0 + ((k / w) | 0) * FLOOR_PX;
+        r(ctx, bx, by + 1, FLOOR_PX, FLOOR_PX, '#3a2c1c'); // the groove it sits in
+        r(ctx, bx, by, FLOOR_PX, FLOOR_PX - 1, '#a87a2c');
+        r(ctx, bx + 1, by + 1, FLOOR_PX - 2, FLOOR_PX - 3, C.amber);
+        r(ctx, bx + 1, by + 1, FLOOR_PX - 2, 1, '#ffe0a0');
+      }
+    }
+    col += w + 1;
   }
 }
 
@@ -668,7 +738,7 @@ function drawWalls(ctx) {
       const py = y * T;
       const below = y + 1 < ROWS && !isWall[y + 1][x];
       const topRow = y <= 1 && x > 0 && x < COLS - 1;
-      if (y === 27 && below) {
+      if (y === FRONT_WALL_Y && below) {
         // The front of the building, in brick.
         r(ctx, px, py, T, T, '#7a4a3e');
         for (let j = 0; j < 4; j++) {
@@ -1027,25 +1097,15 @@ function drawSigns(ctx) {
   plate('DESKS', 5.5 * T, 26);
   plate('LIBRARY', 21 * T, 2);
   plate('SERVERS', 39.5 * T, 6);
-  plate('KITCHEN', 12 * T, 14 * T + 3);
-  plate('MEETING', 35.5 * T, 14 * T + 3);
-  // the company name, split across the wall on either side of the library door (columns 23-24)
-  const nameplate = (text, side) => {
-    const w = textWidth(text) * 2 + 8;
-    const gap = 4; // space between each plate and the doorway
-    const x = side === 'left' ? 23 * T - gap - w : 25 * T + gap;
-    const y = 14 * T + 2;
-    r(ctx, x, y, w, 14, C.inkDeep);
-    drawText(ctx, text, x + 4, y + 2, C.ember, 2);
-  };
-  nameplate('THE BLAZIN', 'left');
-  nameplate('GAUNTLET', 'right');
+  plate('KITCHEN', 12 * T, (14 + HALL_DROP) * T + 3);
+  plate('MEETING', 35.5 * T, (14 + HALL_DROP) * T + 3);
 }
 
 export function renderBackground(ctx, date) {
   ctx.fillStyle = C.inkDeep;
   ctx.fillRect(0, 0, W, H);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (floorKind[y][x]) drawFloorTile(ctx, floorKind[y][x], x, y);
+  drawFloorLettering(ctx);
   drawWalls(ctx);
   drawWindow(ctx, 2, 4, date);
   drawWindow(ctx, 7, 9, date);
@@ -1144,14 +1204,16 @@ export function renderNight(ctx, date) {
   for (const s of SPOTS.desk) pool(s.x * T + 8, (s.y - 1) * T, 26);
   for (const s of SPOTS.terminal) pool(s.x * T + 8, (s.y - 1) * T, 20);
   pool(15 * T + 8, 13 * T, 40);
-  pool(23.5 * T, 18 * T, 60);
-  pool(39 * T, 20 * T, 70);
-  pool(5 * T, 17 * T, 50);
-  pool(11.5 * T, 22 * T, 50);
+  pool(23.5 * T, (18 + HALL_DROP) * T, 60);
+  pool(39 * T, (20 + HALL_DROP) * T, 70);
+  pool(5 * T, (17 + HALL_DROP) * T, 50);
+  pool(11.5 * T, (22 + HALL_DROP) * T, 50);
   pool(23.5 * T, 9 * T, 60);
-  pool(8.5 * T, 29 * T, 46);
-  pool(39.5 * T, 29 * T, 46);
-  pool(24 * T, 28 * T, 30);
+  pool(8.5 * T, (29 + HALL_DROP) * T, 46);
+  pool(39.5 * T, (29 + HALL_DROP) * T, 46);
+  pool(24 * T, (28 + HALL_DROP) * T, 30);
+  // the hallway keeps its lights on: one pool over each doorway, so the lettering stays readable
+  for (const x of [8, 24, 40]) pool(x * T, 16.5 * T, 70);
   ctx.globalCompositeOperation = 'source-over';
   return true;
 }

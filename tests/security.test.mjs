@@ -127,7 +127,7 @@ test('path traversal and unknown static paths never serve files', async () => {
   });
   assert.match(raw, /^HTTP\/1\.1 (400|404)/);
   assert.ok(!raw.includes('root:'), 'no /etc/passwd');
-  for (const p of ['/app.js', '/office.js', '/street.js', '/ufo.js', '/style.css', '/index.html']) assert.equal((await get(p)).status, 200, p);
+  for (const p of ['/app.js', '/office.js', '/street.js', '/ufo.js', '/sasquatch.js', '/style.css', '/index.html']) assert.equal((await get(p)).status, 200, p);
 });
 
 test('responses carry a strict CSP and the other security headers', async () => {

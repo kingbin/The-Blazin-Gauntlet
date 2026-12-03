@@ -11,7 +11,7 @@
   "scripts": {
     "start": "node server.mjs",
     "open": "node server.mjs --open",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/office.js && node --check public/street.js && node --check public/ufo.js",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/office.js && node --check public/street.js && node --check public/ufo.js && node --check public/sasquatch.js",
     "test": "node --test tests/",
     "autostart:on": "sh scripts/install-autostart.sh",
     "autostart:off": "sh scripts/uninstall-autostart.sh"

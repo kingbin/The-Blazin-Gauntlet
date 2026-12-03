@@ -2,6 +2,7 @@
 import * as O from './office.js';
 import { createStreet } from './street.js';
 import { UFO, abductionState, drawAbduction } from './ufo.js';
+import { SAS, spawnSasquatch, stepSasquatch, agentPace, drawSasquatch } from './sasquatch.js';
 
 const { T, W, H } = O;
 const SPEED = 4.2; // tiles per second
@@ -12,7 +13,9 @@ const THINK_STALE_MS = 2 * 60e3;
 const MAX_LOG = 5000; // past this, live lines push the oldest out (and paging back stops)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const street = createStreet(reduceMotion); // traffic and the occasional frog
-const UFO_SHARE = 1; // share of finished agents beamed up by a flying saucer; the rest dance home
+// How a finished agent leaves, picked at random for each one. The numbers are relative weights.
+const EXITS = { dance: 5, ufo: 2, chase: 1.5, carry: 1.5 };
+const sasquatches = []; // sasquatches on the loose; one outlives its agent when the agent outruns it
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('floor');
@@ -41,7 +44,7 @@ let nextArrival = 0; // when the next newcomer may step onto the sidewalk (secon
 let nextLeave = 0; // likewise for people heading out, so a crowd leaving together files out with some room
 
 // Dev aid: open the page with ?debug=1 to reach the characters from the console as window.__blazedot.
-if (new URLSearchParams(location.search).has('debug')) window.__blazedot = { chars, agents, street, ufo: ufoDemo }; // street.spawnFrog() sends a frog; ufo() beams up a stand-in
+if (new URLSearchParams(location.search).has('debug')) window.__blazedot = { chars, agents, street, exit: demoExit, ufo: () => demoExit('ufo') }; // street.spawnFrog() sends a frog; exit('ufo' | 'carry' | 'chase' | 'dance') walks a stand-in out
 
 // ---------------------------------------------------------------- helpers
 
@@ -106,14 +109,20 @@ function effective(a, now) {
 // ---------------------------------------------------------------- characters and spots
 
 // Everyone lives off to one side of the street, and uses the same side to come and go.
-// Debug only (?debug=1): a stand-in agent walks out of the lobby and gets beamed up.
-function ufoDemo(name = 'DEMO') {
+// Debug only (?debug=1): a stand-in agent walks out of the lobby by the exit you name.
+function demoExit(kind, name = 'DEMO') {
   const id = `demo-${Date.now()}`;
   const ch = makeChar({ id, name });
-  Object.assign(ch, { x: sideOf(id) ? 24 : 23, y: 25, alpha: 1, placeNext: false, wait: 0 });
+  Object.assign(ch, { x: sideOf(id) ? 24 : 23, y: O.FRONT_WALL_Y - 2, alpha: 1, placeNext: false, wait: 0 });
   chars.set(id, ch);
-  goHome(ch);
+  goHome(ch, kind);
   return id;
+}
+
+function pickExit() {
+  let roll = Math.random() * Object.values(EXITS).reduce((a, b) => a + b, 0);
+  for (const [kind, w] of Object.entries(EXITS)) if ((roll -= w) < 0) return kind;
+  return 'dance';
 }
 
 function sideOf(id) {
@@ -157,7 +166,7 @@ function makeChar(a) {
 }
 
 // Out the front door, down the path, and off along the sidewalk.
-function goHome(ch) {
+function goHome(ch, forceExit) {
   ch.leaving = true;
   ch.spot = null;
   if (ch.placeNext || ch.wait > 0) {
@@ -180,6 +189,9 @@ function goHome(ch) {
     // Down the front path to the sidewalk (not across the lawn), along to a dance spot, then home.
     const door = side === 0 ? 23 : 24;
     ch.danceAt = danceSpot(ch, side, lane);
+    ch.exit = forceExit || pickExit();
+    // The sasquatch needs a stretch of sidewalk ahead of the agent to catch them in; short of that, it just chases.
+    if (ch.exit === 'carry' && Math.abs(ch.danceAt - edge) < SAS.minRun) ch.exit = 'chase';
     ch.path = [...O.findPath(ch.x, ch.y, door, lane), ...O.findPath(door, lane, ch.danceAt, lane), ...O.findPath(ch.danceAt, lane, edge, lane)];
   }
   ch.path.push({ x: O.STREET.off[side], y: lane });
@@ -201,7 +213,8 @@ function danceSpot(ch, side, lane) {
   return door + dir * 3;
 }
 
-// Or they don't get to walk home: a flying saucer beams them up (see ufo.js).
+// Or they don't get to walk home: a flying saucer beams them up (see ufo.js),
+// or a sasquatch gives chase (see sasquatch.js).
 function startAbduction(ch, now) {
   ch.danced = true;
   ch.path = [];
@@ -210,8 +223,14 @@ function startAbduction(ch, now) {
 }
 
 // Once they are out on the sidewalk, everyone celebrates the end of the day.
-const DANCES = { moonwalk: 3.4, cheer: 2.2, spin: 2.4, disco: 2.6 };
+const DANCES = { moonwalk: 3.4, cheer: 2.2, spin: 2.4, disco: 2.6, robot: 3, pogo: 2.6, shimmy: 2.8 };
 const FACES = ['down', 'right', 'up', 'left'];
+
+function startExit(ch, now) {
+  if (ch.exit === 'ufo') startAbduction(ch, now);
+  else if (ch.exit === 'chase' || ch.exit === 'carry') ch.danced = true; // no dancing: wait for it to show up
+  else startDance(ch, now);
+}
 
 function startDance(ch, now) {
   ch.danced = true;
@@ -236,6 +255,19 @@ function dancePose(ch, t) {
     case 'disco': {
       const beat = Math.floor(el * 2.5) % 2;
       return { pose: 'stand', face: 'down', arms: beat ? 'left' : 'right', lift: beat };
+    }
+    case 'robot': {
+      // stiff quarter turns, one arm up at a time, no bounce at all
+      const beat = Math.floor(el * 2.2);
+      return { pose: 'stand', face: ['down', 'right', 'down', 'left'][beat % 4], arms: beat % 2 ? 'left' : 'right' };
+    }
+    case 'pogo':
+      // both arms up, bouncing high and often
+      return { pose: 'stand', face: 'down', arms: 'up', lift: Math.round(Math.abs(Math.sin(el * 10)) * 5) };
+    case 'shimmy': {
+      // swaying from side to side, arms swapping with each sway
+      const sway = Math.floor(el * 4) % 2;
+      return { pose: 'stand', face: sway ? 'right' : 'left', arms: sway ? 'left' : 'right', lift: sway };
     }
   }
   return null;
@@ -404,11 +436,21 @@ function step(dt) {
       if (now - ch.abduct.t0 >= UFO.gone) chars.delete(ch.id);
       continue;
     }
+    if (ch.carried) {
+      ch.walking = false; // over a sasquatch's shoulder; its walk off screen removes them
+      continue;
+    }
     let pace = 1;
     let moonwalk = false;
     if (ch.leaving && !reduceMotion) {
       const lane = O.STREET.lanes[sideOf(ch.id)];
-      if (!ch.danced && ch.path.length && ch.y === lane && ch.x === ch.danceAt) (Math.random() < UFO_SHARE ? startAbduction : startDance)(ch, now);
+      if (!ch.sas && !ch.danced && ch.danceAt !== undefined && ch.y === lane && (ch.exit === 'chase' || ch.exit === 'carry')) {
+        // Out on the sidewalk: something big is coming up from behind.
+        ch.sas = spawnSasquatch(ch.exit, sideOf(ch.id) ? 1 : -1, ch);
+        sasquatches.push(ch.sas);
+      }
+      if (!ch.danced && ch.path.length && ch.y === lane && ch.x === ch.danceAt) startExit(ch, now);
+      if (ch.sas) pace = agentPace(ch.sas, ch);
       if (ch.dance && now >= ch.dance.until) ch.dance = null;
       if (ch.dance) {
         if (ch.dance.kind === 'moonwalk') {
@@ -459,6 +501,15 @@ function step(dt) {
     }
     if (!ch.path.length && ch.spot) ch.face = ch.spot.face;
   }
+  for (let i = sasquatches.length - 1; i >= 0; i--) {
+    const s = sasquatches[i];
+    const here = chars.get(s.ch.id) === s.ch;
+    if (stepSasquatch(s, dt, here || s.ch.carried)) {
+      if (s.ch.carried) chars.delete(s.ch.id); // carried off the edge of the screen
+      s.ch.sas = null;
+      sasquatches.splice(i, 1);
+    } else if (!here && !s.ch.carried && s.phase === 'approach' && s.mode === 'carry') s.mode = 'chase'; // nobody left to catch
+  }
 }
 
 // ---------------------------------------------------------------- drawing
@@ -488,6 +539,12 @@ function nameTag(name, cx, y, on, here) {
   O.drawText(ctx, name, x + 2, y + 1, on || here ? O.C.inkDeep : O.C.paper);
 }
 
+// Where a sasquatch's feet are: on the same strip of sidewalk as its agent.
+function sasquatchFeetY(s) {
+  const lane = O.STREET.lanes[s.dir < 0 ? 0 : 1];
+  return lane * T + 14 + Math.round(laneShift(s.ch));
+}
+
 // A small, steady offset (px) within the sidewalk lane: a step toward the curb for people heading home.
 function laneShift(ch) {
   return ((hashOf(ch.id) >>> 5) % 3) - 1 + (ch.leaving ? 2 : -1);
@@ -496,7 +553,7 @@ function laneShift(ch) {
 // People on the move (or out on the sidewalk) whose bubble and name tag would sit on top of
 // someone else's: only the one nearest the front keeps theirs.
 function streetCrowd(drawn) {
-  const out = drawn.filter((d) => (d.ch.walking || d.ch.y > 28.5) && d.ch.alpha >= 0.5).sort((p, q) => q.feetY - p.feetY || (p.ch.id < q.ch.id ? 1 : -1));
+  const out = drawn.filter((d) => (d.ch.walking || d.ch.y > O.OUTSIDE_Y + 0.5) && d.ch.alpha >= 0.5).sort((p, q) => q.feetY - p.feetY || (p.ch.id < q.ch.id ? 1 : -1));
   const shown = [];
   const hide = new Set();
   for (const d of out) {
@@ -539,9 +596,10 @@ function frame(ts) {
   const order = [...chars.values()].sort((a, b) => a.y + (a.dodge || 0) / T - (b.y + (b.dodge || 0) / T));
   const drawn = [];
   for (const ch of order) {
+    if (ch.carried) continue; // drawn with the sasquatch
     const cx = ch.x * T + 8;
     // On the sidewalk, spread people a little across the lane so passers-by don't stack exactly.
-    const feetY = ch.y * T + 14 + Math.round(laneShift(ch) * Math.min(1, Math.max(0, ch.y - 28.5)) + (ch.dodge || 0));
+    const feetY = ch.y * T + 14 + Math.round(laneShift(ch) * Math.min(1, Math.max(0, ch.y - (O.OUTSIDE_Y + 0.5))) + (ch.dodge || 0));
     const atSpot = !ch.walking && ch.spot;
     const pose = ch.walking || !atSpot ? (ch.walking ? 'walk' : 'stand') : ch.spot.pose;
     const typing = atSpot && ch.eff?.mood === 'tool' && (ch.eff.icon === 'edit' || ch.eff.icon === 'term') && pose === 'sit';
@@ -587,6 +645,7 @@ function frame(ts) {
     street.drawLights(ctx);
   }
   for (const { ch, cx, feetY } of drawn) if (ch.abduct) drawAbduction(ctx, { cx, feetY, dir: ch.abduct.dir }, t - ch.abduct.t0, t);
+  for (const s of sasquatches) drawSasquatch(ctx, s, sasquatchFeetY(s), t);
   O.drawLive(ctx, t, screens, busyTerminals, coffee, date);
   for (const { ch, cx, top } of drawn) if (ch.dance && ch.dance.kind !== 'moonwalk') drawConfetti(ch, cx, top, t);
 
@@ -596,6 +655,7 @@ function frame(ts) {
     if (ch.alpha < 0.5 || crowd.has(ch)) continue;
     const a = agents.get(ch.id);
     if (ch.abduct && t - ch.abduct.t0 > UFO.field) continue; // inside the force field now
+    if (ch.sas?.panic) O.drawText(ctx, '!', cx - 1, top - 8, O.C.ember, 2);
     if (ch.leaving) {
       nameTag(ch.name, cx, Math.round(feetY) + 3, false); // no bubble: they are off the clock
       continue;

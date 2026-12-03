@@ -1,15 +1,15 @@
 // The street in front of the office: two lanes of traffic, and now and then a frog
 // that tries to hop across. Purely decorative: it reads nothing and knows no agents.
-import { T, W, H, C, drawText } from './office.js';
+import { T, W, H, C, HALL_DROP, drawText } from './office.js';
 
-const STREET_TOP = 32 * T; // rows 32-33 are the road
+const STREET_TOP = (32 + HALL_DROP) * T; // the last two rows are the road
 // Lane 0 (upper) drives west, lane 1 (lower) drives east. `base` is where the wheels touch.
 const LANES = [
   { dir: -1, base: STREET_TOP + 14, mid: STREET_TOP + 8 },
   { dir: 1, base: STREET_TOP + 30, mid: STREET_TOP + 24 },
 ];
-const SIDEWALK_Y = 31 * T + 8; // where a frog is safe
-const LAWN_Y = 29 * T + 10; // where it hops off to
+const SIDEWALK_Y = (31 + HALL_DROP) * T + 8; // where a frog is safe
+const LAWN_Y = (29 + HALL_DROP) * T + 10; // where it hops off to
 const PAINTS = [C.ember, '#6fb7ff', C.mint, C.amber, '#b58cff', '#e9e4d4', '#ff8fb1'];
 const HOP_TIME = 0.28; // seconds in the air
 const HOP_UP = 16; // one tile per forward hop
